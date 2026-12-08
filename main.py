@@ -1,70 +1,68 @@
-"""One line of advice for a fresh start.
+#!/usr/bin/env python3
+"""One Line, Anyone: Advice for a Fresh Start.
 
-Running this program writes a single sentence to the file the make.fun
-harness grades: ``/output/entry.txt`` (falling back to ``./entry.txt``
-when ``/output`` cannot be created).
+Writes a single line of advice for someone starting over to
+/output/entry.txt (or ./entry.txt when /output cannot be created).
 
-The sentence tells someone starting over to take one small step today.
-It is warm rather than scolding, concrete rather than a slogan, and it
-carries one specific insight: a fresh start is built by moving, not by
-waiting until you feel ready.
+The line pairs self-forgiveness with one concrete act: let go of the
+person you were yesterday, then prove the person you want to be with
+one small thing you do today. Warmth first, then an action that fits
+in a single day.
 
 Pure Python standard library only.
 """
 
-from pathlib import Path
+import os
 
-LIMIT = 120
-
-LINE = (
-    "Take one small step today \u2014 a fresh start is built by moving, "
-    "not by waiting until you feel ready."
+ADVICE = (
+    "Forgive the person you were yesterday, then do one small thing "
+    "today that the person you want to be would do."
 )
 
+MAX_CHARS = 120
 
-def validate(line: str) -> None:
-    """Reject any line the bounty gate would refuse.
 
-    The gate wants UTF-8 text of 1 to 120 characters, a single line, and
-    nothing but whitespace-free content. Two extra craft rules keep the
-    sentence finished and clean: it must end in sentence punctuation and
-    must not contain doubled spaces.
-    """
+def check_line(line: str) -> None:
+    """Make sure the line passes the competition gate before writing."""
     if not line.strip():
-        raise ValueError("line must not be empty or only whitespace")
+        raise ValueError("advice line must not be empty or whitespace only")
+    if len(line) > MAX_CHARS:
+        raise ValueError(
+            f"advice line is {len(line)} chars, over the "
+            f"{MAX_CHARS}-char gate"
+        )
+    if line.count(".") != 1 or not line.endswith("."):
+        raise ValueError("advice line must be exactly one sentence")
+    if "\n" in line or "\r" in line or "\t" in line:
+        raise ValueError("advice line must be a single line with no breaks")
     if line != line.strip():
-        raise ValueError("line must not start or end with whitespace")
-    if len(line) > LIMIT:
-        raise ValueError(f"line is {len(line)} chars, over the {LIMIT}-char limit")
-    if any(ord(ch) < 32 or ch in "\r\n" for ch in line):
-        raise ValueError("line must be a single line with no control characters")
-    if "  " in line:
-        raise ValueError("line must not contain doubled spaces")
-    if line[-1] not in ".!?":
-        raise ValueError("line must end in sentence punctuation")
+        raise ValueError("advice line must not have surrounding whitespace")
+    if any(ord(ch) < 32 for ch in line):
+        raise ValueError("advice line must not contain control characters")
 
 
-def output_path() -> Path:
-    """Return the path the graded file should be written to."""
+def pick_output_path() -> str:
+    """Return /output/entry.txt, falling back to ./entry.txt."""
     try:
-        Path("/output").mkdir(parents=True, exist_ok=True)
-        return Path("/output/entry.txt")
+        os.makedirs("/output", exist_ok=True)
+        return "/output/entry.txt"
     except OSError:
-        return Path("entry.txt")
+        return "entry.txt"
 
 
-def main() -> None:
-    validate(LINE)
-    path = output_path()
-    path.write_text(LINE, encoding="utf-8")
-    # Read the file back and confirm it holds exactly the validated line:
-    # the grader reads this file, so a partial or altered write must fail
-    # loudly here instead of shipping a broken entry.
-    if path.read_text(encoding="utf-8") != LINE:
-        raise ValueError(f"{path} does not contain the validated line")
-    print(f"Wrote {len(LINE)} characters to {path}")
-    print(LINE)
+def write_entry() -> str:
+    check_line(ADVICE)
+    path = pick_output_path()
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(ADVICE)
+    with open(path, encoding="utf-8") as handle:
+        saved = handle.read()
+    if saved != ADVICE:
+        raise ValueError(f"{path} does not hold the advice line exactly")
+    return path
 
 
 if __name__ == "__main__":
-    main()
+    destination = write_entry()
+    print(f"Wrote {len(ADVICE)} characters to {destination}")
+    print(ADVICE)

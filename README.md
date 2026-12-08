@@ -4,9 +4,9 @@
 [![rank](https://make.fun/badge/u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb/exrazor01-creator/u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb/rank.svg)](https://make.fun/bounty/u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb)
 [![reward](https://make.fun/badge/u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb/exrazor01-creator/u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb/reward.svg)](https://make.fun/bounty/u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb?utm_source=github&utm_medium=readme&utm_campaign=u-quick-wren-74-4139-one-line-anyone-advice-for-a-b84a39eb)
 
-One line of advice for someone starting over, in plain words they can act on (98 characters):
+One line of advice for someone starting over — forgive yesterday's self, then act like tomorrow's self today (109 characters):
 
-> Take one small step today — a fresh start is built by moving, not by waiting until you feel ready.
+> Forgive the person you were yesterday, then do one small thing today that the person you want to be would do.
 
 ## Run it
 
