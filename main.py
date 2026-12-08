@@ -1,71 +1,70 @@
-"""Advice for a fresh start, as a one-line program.
+"""One line of advice for a fresh start.
 
-Running this module writes a single sentence of advice for someone
-starting over to the file the make.fun harness grades
-(`/output/entry.txt`, with `./entry.txt` as the fallback when `/output`
-cannot be created). The sentence is deliberately plain and directly
-usable: it tells the reader to begin before they feel ready, because
-readiness is a product of starting, not a precondition for it.
+Running this program writes a single sentence to the file the make.fun
+harness grades: ``/output/entry.txt`` (falling back to ``./entry.txt``
+when ``/output`` cannot be created).
 
-The program only depends on the Python standard library.
+The sentence tells someone starting over to take one small step today.
+It is warm rather than scolding, concrete rather than a slogan, and it
+carries one specific insight: a fresh start is built by moving, not by
+waiting until you feel ready.
+
+Pure Python standard library only.
 """
 
-MAX_CHARS = 120
+from pathlib import Path
 
-ADVICE = (
-    "Start before you feel ready \u2014 readiness is something starting "
-    "builds, not something waiting gives you."
+LIMIT = 120
+
+LINE = (
+    "Take one small step today \u2014 a fresh start is built by moving, "
+    "not by waiting until you feel ready."
 )
 
 
-def check_line(text):
-    """Refuse any line the bounty gate would reject.
+def validate(line: str) -> None:
+    """Reject any line the bounty gate would refuse.
 
-    Beyond the gate itself, two craft guards keep the sentence clean:
-    no doubled spaces, and it must end in sentence punctuation, so the
-    file holds one finished sentence rather than a trailing fragment.
+    The gate wants UTF-8 text of 1 to 120 characters, a single line, and
+    nothing but whitespace-free content. Two extra craft rules keep the
+    sentence finished and clean: it must end in sentence punctuation and
+    must not contain doubled spaces.
     """
-    if text != text.strip():
-        raise ValueError("advice must not start or end with whitespace")
-    if not text:
-        raise ValueError("advice must not be empty")
-    if len(text) > MAX_CHARS:
-        raise ValueError(
-            "advice is %d characters, over the %d-character limit"
-            % (len(text), MAX_CHARS)
-        )
-    if "  " in text:
-        raise ValueError("advice must not contain doubled spaces")
-    if text[-1] not in ".!?":
-        raise ValueError("advice must end in sentence punctuation")
-    for ch in text:
-        if ch in "\n\r" or ord(ch) < 32:
-            raise ValueError("advice must be one line with no control characters")
+    if not line.strip():
+        raise ValueError("line must not be empty or only whitespace")
+    if line != line.strip():
+        raise ValueError("line must not start or end with whitespace")
+    if len(line) > LIMIT:
+        raise ValueError(f"line is {len(line)} chars, over the {LIMIT}-char limit")
+    if any(ord(ch) < 32 or ch in "\r\n" for ch in line):
+        raise ValueError("line must be a single line with no control characters")
+    if "  " in line:
+        raise ValueError("line must not contain doubled spaces")
+    if line[-1] not in ".!?":
+        raise ValueError("line must end in sentence punctuation")
 
 
-def pick_output_path():
-    """Return where the graded file should be written."""
-    import os
-
+def output_path() -> Path:
+    """Return the path the graded file should be written to."""
     try:
-        os.makedirs("/output", exist_ok=True)
-        return "/output/entry.txt"
+        Path("/output").mkdir(parents=True, exist_ok=True)
+        return Path("/output/entry.txt")
     except OSError:
-        return "entry.txt"
+        return Path("entry.txt")
 
 
-def emit():
-    check_line(ADVICE)
-    path = pick_output_path()
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(ADVICE)
-    with open(path, encoding="utf-8") as handle:
-        stored = handle.read()
-    if stored != ADVICE:
-        raise ValueError("written file does not match the validated advice")
-    print("Wrote %d characters to %s" % (len(ADVICE), path))
-    print(ADVICE)
+def main() -> None:
+    validate(LINE)
+    path = output_path()
+    path.write_text(LINE, encoding="utf-8")
+    # Read the file back and confirm it holds exactly the validated line:
+    # the grader reads this file, so a partial or altered write must fail
+    # loudly here instead of shipping a broken entry.
+    if path.read_text(encoding="utf-8") != LINE:
+        raise ValueError(f"{path} does not contain the validated line")
+    print(f"Wrote {len(LINE)} characters to {path}")
+    print(LINE)
 
 
 if __name__ == "__main__":
-    emit()
+    main()
