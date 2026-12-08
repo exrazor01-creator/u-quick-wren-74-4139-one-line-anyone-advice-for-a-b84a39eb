@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""One Line, Anyone: Advice for a Fresh Start.
+"""Advice for a fresh start, as one line.
 
-A fresh start is not a past erased; it is a promise kept. This program
-prints and saves one line of advice for someone starting over: keep a
-single small promise to yourself today, and let that kept promise be
-the first brick of the new beginning.
+Starting over rarely needs a grand gesture. It needs one small promise
+kept today, and then another one tomorrow. This program carries that
+advice: a single sentence for someone beginning again, checked against
+the competition's gate and saved to /output/entry.txt (or ./entry.txt
+when the shared folder cannot be created).
 
-The line is written to /output/entry.txt, or to ./entry.txt when the
-shared output folder cannot be created. Pure Python standard library.
+Run it with `python3 main.py`, or `python3 main.py --out <path>` to
+choose where the line lands. Pure Python standard library only.
 """
 
 import os
@@ -19,66 +20,80 @@ LINE = (
 )
 
 LIMIT = 120
-PRIMARY_OUT = "/output/entry.txt"
-FALLBACK_OUT = "entry.txt"
+SHARED_OUT = "/output/entry.txt"
+LOCAL_OUT = "entry.txt"
 
 
-def problems(line):
-    """Collect every way the line breaks the one-line gate."""
-    found = []
-    stripped = line.strip()
-    if not stripped:
-        found.append("the advice line is empty")
-    if line != stripped:
-        found.append("the advice line has surrounding whitespace")
+class GateError(ValueError):
+    """The advice line breaks the competition's one-line gate."""
+
+
+def validate(line):
+    """Return a list of gate violations, empty when the line is fine."""
+    violations = []
+    if not line.strip():
+        violations.append("empty line")
+    if line.strip() != line:
+        violations.append("surrounding whitespace")
     if len(line) > LIMIT:
-        found.append(f"the advice line is {len(line)} chars, over {LIMIT}")
-    if "\n" in line or "\r" in line or "\t" in line:
-        found.append("the advice line must stay on one line")
+        violations.append(f"{len(line)} chars exceeds {LIMIT}")
+    for bad in ("\n", "\r", "\t"):
+        if bad in line:
+            violations.append("must stay on one line")
+            break
     if not line.endswith("."):
-        found.append("the advice line must end with a full stop")
-    if line.count(".") != 1:
-        found.append("the advice line must be exactly one sentence")
+        violations.append("must end with a full stop")
+    sentences = sum(
+        1 for i, ch in enumerate(line)
+        if ch == "." and (i + 1 == len(line) or not line[i + 1].isdigit())
+    )
+    if sentences != 1:
+        violations.append("must be exactly one sentence")
     if any(ord(ch) < 32 for ch in line):
-        found.append("the advice line holds a control character")
+        violations.append("control character found")
     if "promise" not in line.lower():
-        found.append("the advice line lost its promise")
-    return found
+        violations.append("the promise went missing")
+    return violations
 
 
-def save(line, path):
-    """Write the line, then read it back to prove it landed exactly."""
+def describe(line):
+    """One short summary of the line: characters and words."""
+    words = len(line.split())
+    return f"{len(line)} characters, {words} words"
+
+
+def store(line, path):
+    """Save the line and read it back to prove it landed exactly."""
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(line)
     with open(path, encoding="utf-8") as handle:
-        stored = handle.read()
-    if stored != line:
-        raise ValueError(f"{path} does not hold the advice line exactly")
+        back = handle.read()
+    if back != line:
+        raise GateError(f"{path} does not hold the advice line exactly")
     return path
 
 
-def choose_destination(argv):
-    """Take --out <path> when given, else the shared folder, else local."""
+def target(argv):
+    """Resolve where the line goes: --out, the shared folder, or local."""
     if len(argv) >= 3 and argv[1] == "--out":
         return argv[2]
     try:
-        os.makedirs("/output", exist_ok=True)
-        return PRIMARY_OUT
+        os.makedirs(os.path.dirname(SHARED_OUT), exist_ok=True)
+        return SHARED_OUT
     except OSError:
-        return FALLBACK_OUT
+        return LOCAL_OUT
 
 
-def main(argv):
-    """Validate the line, save it, and report what was written."""
-    issues = problems(LINE)
-    if issues:
-        raise ValueError("invalid advice line: " + "; ".join(issues))
-    destination = choose_destination(argv)
-    saved_to = save(LINE, destination)
-    print(f"Wrote {len(LINE)} characters to {saved_to}")
+def run(argv):
+    """Check the line, store it, and print the line with its summary."""
+    bad = validate(LINE)
+    if bad:
+        raise GateError("advice line rejected: " + "; ".join(bad))
+    where = store(LINE, target(argv))
+    print(f"Saved to {where} ({describe(LINE)})")
     print(LINE)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+    raise SystemExit(run(sys.argv))
