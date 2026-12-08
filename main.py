@@ -1,68 +1,84 @@
 #!/usr/bin/env python3
 """One Line, Anyone: Advice for a Fresh Start.
 
-Writes a single line of advice for someone starting over to
-/output/entry.txt (or ./entry.txt when /output cannot be created).
+A fresh start is not a past erased; it is a promise kept. This program
+prints and saves one line of advice for someone starting over: keep a
+single small promise to yourself today, and let that kept promise be
+the first brick of the new beginning.
 
-The line pairs self-forgiveness with one concrete act: let go of the
-person you were yesterday, then prove the person you want to be with
-one small thing you do today. Warmth first, then an action that fits
-in a single day.
-
-Pure Python standard library only.
+The line is written to /output/entry.txt, or to ./entry.txt when the
+shared output folder cannot be created. Pure Python standard library.
 """
 
 import os
+import sys
 
-ADVICE = (
-    "Forgive the person you were yesterday, then do one small thing "
-    "today that the person you want to be would do."
+LINE = (
+    "Keep one small promise to yourself today \u2014 a fresh start "
+    "is a promise kept, not a past erased."
 )
 
-MAX_CHARS = 120
+LIMIT = 120
+PRIMARY_OUT = "/output/entry.txt"
+FALLBACK_OUT = "entry.txt"
 
 
-def check_line(line: str) -> None:
-    """Make sure the line passes the competition gate before writing."""
-    if not line.strip():
-        raise ValueError("advice line must not be empty or whitespace only")
-    if len(line) > MAX_CHARS:
-        raise ValueError(
-            f"advice line is {len(line)} chars, over the "
-            f"{MAX_CHARS}-char gate"
-        )
-    if line.count(".") != 1 or not line.endswith("."):
-        raise ValueError("advice line must be exactly one sentence")
+def problems(line):
+    """Collect every way the line breaks the one-line gate."""
+    found = []
+    stripped = line.strip()
+    if not stripped:
+        found.append("the advice line is empty")
+    if line != stripped:
+        found.append("the advice line has surrounding whitespace")
+    if len(line) > LIMIT:
+        found.append(f"the advice line is {len(line)} chars, over {LIMIT}")
     if "\n" in line or "\r" in line or "\t" in line:
-        raise ValueError("advice line must be a single line with no breaks")
-    if line != line.strip():
-        raise ValueError("advice line must not have surrounding whitespace")
+        found.append("the advice line must stay on one line")
+    if not line.endswith("."):
+        found.append("the advice line must end with a full stop")
+    if line.count(".") != 1:
+        found.append("the advice line must be exactly one sentence")
     if any(ord(ch) < 32 for ch in line):
-        raise ValueError("advice line must not contain control characters")
+        found.append("the advice line holds a control character")
+    if "promise" not in line.lower():
+        found.append("the advice line lost its promise")
+    return found
 
 
-def pick_output_path() -> str:
-    """Return /output/entry.txt, falling back to ./entry.txt."""
-    try:
-        os.makedirs("/output", exist_ok=True)
-        return "/output/entry.txt"
-    except OSError:
-        return "entry.txt"
-
-
-def write_entry() -> str:
-    check_line(ADVICE)
-    path = pick_output_path()
+def save(line, path):
+    """Write the line, then read it back to prove it landed exactly."""
     with open(path, "w", encoding="utf-8", newline="") as handle:
-        handle.write(ADVICE)
+        handle.write(line)
     with open(path, encoding="utf-8") as handle:
-        saved = handle.read()
-    if saved != ADVICE:
+        stored = handle.read()
+    if stored != line:
         raise ValueError(f"{path} does not hold the advice line exactly")
     return path
 
 
+def choose_destination(argv):
+    """Take --out <path> when given, else the shared folder, else local."""
+    if len(argv) >= 3 and argv[1] == "--out":
+        return argv[2]
+    try:
+        os.makedirs("/output", exist_ok=True)
+        return PRIMARY_OUT
+    except OSError:
+        return FALLBACK_OUT
+
+
+def main(argv):
+    """Validate the line, save it, and report what was written."""
+    issues = problems(LINE)
+    if issues:
+        raise ValueError("invalid advice line: " + "; ".join(issues))
+    destination = choose_destination(argv)
+    saved_to = save(LINE, destination)
+    print(f"Wrote {len(LINE)} characters to {saved_to}")
+    print(LINE)
+    return 0
+
+
 if __name__ == "__main__":
-    destination = write_entry()
-    print(f"Wrote {len(ADVICE)} characters to {destination}")
-    print(ADVICE)
+    raise SystemExit(main(sys.argv))
